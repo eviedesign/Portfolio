@@ -63,12 +63,23 @@ p{font-size:24px}
 .about{padding-block:24px 70px}
 .notes p{margin-top:20px}
 }
+.feature{padding-block:5vw}
+.feature h1{font-size:clamp(54px,8vw,155px);margin:0;letter-spacing:-.075em}
+.feature .heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:3vw}
+.feature img{width:100%;display:block;height:auto}
+.feature a.zoom{display:block;cursor:zoom-in}
+.feature .caption{margin-bottom:6vw}
+.feature p{font-size:clamp(19px,2vw,35px);line-height:1.5;word-break:keep-all}
+.feature section{padding:3vw 0 5vw;border-top:var(--rule)}
+.colors{display:flex;margin-top:24px}
+.colors span{flex:1;padding:3vw 0;text-align:center;font:clamp(10px,1vw,16px) monospace}
+@media(max-width:720px){.feature .heading{margin:22px 0}.feature section{padding-block:24px}.colors span{padding:24px 0}}
 </style>
 <body>
 <div id="page"></div>
 <script>
 // Add title, category, year, image (relative path), and description to each slot.
-const projects = [{}, {}, {}];
+const projects = [{title:'치이카와',category:'Chiikawa',image:'chiikawa.jpg'}, {}, {}];
 const page = document.querySelector('#page');
 const num = i => String(i+1).padStart(2,'0');
 const title = i => projects[i].title || 'Project '+num(i);
@@ -106,6 +117,17 @@ function render(){
   const i=projects.findIndex((_,j)=>hash==='#project-'+num(j));
   if(hash==='#about'){
     page.innerHTML=intro+'<span>About</span></header><main class="grid about"><h1>Video &amp; Graphic Designer</h1><section><h2>Evie Design</h2><small>Designer · Seoul, KR</small><p></p><b>Focus</b><br>Video · Graphic Design</section></main>'+footer;
+  }else if(i===0){
+    active=0;
+    page.innerHTML=intro+`<small>01 / 03</small></header>
+    <main class="feature" lang="ko">
+      <div class="heading"><h1>치이카와</h1><small>Chiikawa</small></div>
+      <a class="zoom" href="chiikawa.jpg" target="_blank" rel="noopener"><img src="chiikawa.jpg" width="2048" height="1137" alt="작업대 앞에서 노란 레몬을 두 손에 쥔 치이카와"></a>
+      <div class="caption"><small>2048 × 1137</small><a href="chiikawa.jpg" target="_blank" rel="noopener">원본 보기　↗</a></div>
+      <section class="grid"><small>Scene</small><p>나란히 놓인 레몬과 하늘색 스티커 사이로 치이카와가 고개를 들어요. 뒤쪽 작업대에서도 같은 손동작이 이어집니다.</p></section>
+      <section class="grid"><small>Color palette</small><div class="colors">${['#F8DA71','#A6E9EC','#F5B9C3','#AAADC7','#412B2C'].map(c=>'<span style="background:'+c+';color:'+(c==='#412B2C'?'white':'#171713')+'">'+c+'</span>').join('')}</div></section>
+      <div class="bar"><a href="#work">← Work</a><a href="#home">Home ↑</a></div>
+    </main>`+footer;
   }else if(i>=0){
     active=i;
     page.innerHTML=intro+`<small>${num(i)} / ${num(projects.length-1)}</small></header>

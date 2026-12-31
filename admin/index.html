@@ -8,7 +8,7 @@ button,input,textarea,select{font:inherit;color:inherit;border:1px solid #d5d3cc
 <header><b>Evie Design</b><a href="/" target="_blank">사이트 보기 ↗</a></header>
 
 <form id="login"><small>EVIE DESIGN / ADMIN</small><h1>관리자 로그인</h1>
-<label>이메일<input type="email" id="email" autocomplete="username" required></label>
+<label>아이디<input type="text" id="username" autocapitalize="none" spellcheck="false" autocomplete="username" required></label>
 <label>비밀번호<input id="pw" type="password" autocomplete="current-password" required></label>
 <button class="primary">로그인 →</button><p role="alert" id="error"></p></form>
 <form hidden id="edit"><div class="line"><h1>프로젝트 편집</h1><button type="button" id="logout">로그아웃</button></div>
@@ -49,6 +49,8 @@ const base='https://otjbzkhfsvfbhwtxriiz.supabase.co',apikey='sb_publishable_gP9
 let refresh,expires;
 async function request(path,options={}){
  const res=await fetch(base+path,{...options,headers:{apikey,...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json',...options.headers}});
+ if(res.status===429)throw Error('잠시 후 다시 시도하세요.');
+ if(!res.ok&&path.includes('grant_type=password'))throw Error('아이디와 비밀번호를 확인하세요.');
  if(!res.ok)throw Error(res.status===401?'로그인을 확인하세요.':'요청 실패 · 권한 또는 연결 상태를 확인하세요.');
  return res.json()
 }
@@ -60,7 +62,8 @@ const route='/rest/v1/portfolio_content?id=eq.1';
 $('login').onsubmit=async e=>{
  e.preventDefault();if(!base.startsWith('https://'))return $('error').textContent='연결 준비 중입니다.';token='';$('error').textContent='로그인 중…';
  try{
- await auth('password',{email:$('email').value.trim(),password:$('pw').value});
+ if($('username').value.trim().toLowerCase()!=='evie')throw Error('아이디와 비밀번호를 확인하세요.');
+ await auth('password',{email:'evie-otjbzkhfsvfbhwtxriiz@example.com',password:$('pw').value});
  $('pw').value='';
  if(!await request('/rest/v1/rpc/portfolio_editor',{method:'POST',body:'{}'}))throw Error('관리자 계정만 접근할 수 있습니다.');
  [data]=await request(route);show();$('login').hidden=true;$('edit').hidden=false;

@@ -74,12 +74,17 @@ p{font-size:24px}
 .colors{display:flex;margin-top:24px}
 .colors span{flex:1;padding:3vw 0;text-align:center;font:clamp(10px,1vw,16px) monospace}
 @media(max-width:720px){.feature .heading{margin:22px 0}.feature section{padding-block:24px}.colors span{padding:24px 0}}
+.heading{gap:12px;flex-wrap:wrap}.heading small,.caption small,.row small{white-space:normal;overflow-wrap:anywhere}.heading h1{overflow-wrap:anywhere;max-width:100%}.colors{flex-wrap:wrap}.colors span{min-width:62px}
 </style>
 <body>
 <div id="page"></div>
 <script>
 // Add title, category, year, image (relative path), and description to each slot.
-const projects = [{title:'치이카와',category:'Chiikawa',image:'chiikawa.jpg'}, {}, {}];
+let projects = [{"title":"치이카와","category":"Chiikawa","image":"chiikawa.jpg","heading":"Scene","description":"나란히 놓인 레몬과 하늘색 스티커 사이로 치이카와가 고개를 들어요. 뒤쪽 작업대에서도 같은 손동작이 이어집니다.","palette":"#F8DA71 #A6E9EC #F5B9C3 #AAADC7 #412B2C"},{},{}];
+function applyData(data){
+ projects=data.map(p=>Object.fromEntries(Object.entries(p).map(([k,v])=>[k,String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')])));
+ render();
+}
 const page = document.querySelector('#page');
 const num = i => String(i+1).padStart(2,'0');
 const title = i => projects[i].title || 'Project '+num(i);
@@ -117,28 +122,28 @@ function render(){
   const i=projects.findIndex((_,j)=>hash==='#project-'+num(j));
   if(hash==='#about'){
     page.innerHTML=intro+'<span>About</span></header><main class="grid about"><h1>Video &amp; Graphic Designer</h1><section><h2>Evie Design</h2><small>Designer · Seoul, KR</small><p></p><b>Focus</b><br>Video · Graphic Design</section></main>'+footer;
-  }else if(i===0){
-    active=0;
-    page.innerHTML=intro+`<small>01 / 03</small></header>
-    <main class="feature" lang="ko">
-      <div class="heading"><h1>치이카와</h1><small>Chiikawa</small></div>
-      <a class="zoom" href="chiikawa.jpg" target="_blank" rel="noopener"><img src="chiikawa.jpg" width="2048" height="1137" alt="작업대 앞에서 노란 레몬을 두 손에 쥔 치이카와"></a>
-      <div class="caption"><small>2048 × 1137</small><a href="chiikawa.jpg" target="_blank" rel="noopener">원본 보기　↗</a></div>
-      <section class="grid"><small>Scene</small><p>나란히 놓인 레몬과 하늘색 스티커 사이로 치이카와가 고개를 들어요. 뒤쪽 작업대에서도 같은 손동작이 이어집니다.</p></section>
-      <section class="grid"><small>Color palette</small><div class="colors">${['#F8DA71','#A6E9EC','#F5B9C3','#AAADC7','#412B2C'].map(c=>'<span style="background:'+c+';color:'+(c==='#412B2C'?'white':'#171713')+'">'+c+'</span>').join('')}</div></section>
-      <div class="bar"><a href="#work">← Work</a><a href="#home">Home ↑</a></div>
-    </main>`+footer;
   }else if(i>=0){
     active=i;
-    page.innerHTML=intro+`<small>${num(i)} / ${num(projects.length-1)}</small></header>
-    <div class="frame cover">${media(i)}<div><small>${meta(i)}</small><h1>${title(i)}</h1></div></div>
-    <main><section class="grid notes"><small>Overview</small><p>${projects[i].description||''}</p></section>
-    <div class="bar"><a href="#work">← Work</a><a href="#project-${num((i+1)%projects.length)}">Next project →</a></div></main>`+footer;
+    const p=projects[i], src=p.detail||p.image;
+    const colors=(p.palette||'').split(/\s+/).filter(c=>/^#[0-9a-f]{6}$/i.test(c));
+    page.innerHTML=intro+`<small>${num(i)} / 03</small></header>
+    <main class="feature" lang="ko">
+      <div class="heading"><h1>${title(i)}</h1><small>${meta(i)}</small></div>
+      ${src?`<a class="zoom" href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="${title(i)}"></a>
+      <div class="caption"><small>${p.category||''}</small><a href="${src}" target="_blank" rel="noopener">원본 보기　↗</a></div>`:'<div class="frame cover"></div>'}
+      ${p.description?`<section class="grid"><small>${p.heading||'Overview'}</small><p style="white-space:pre-wrap;overflow-wrap:anywhere">${p.description}</p></section>`:''}
+      ${p.extra?`<a href="${p.extra}" target="_blank" rel="noopener"><img style="margin-bottom:5vw" src="${p.extra}" alt="${title(i)} 상세"></a>`:''}
+      ${colors.length?`<section class="grid"><small>Color palette</small><div class="colors">${colors.map(c=>'<span style="background:'+c+';color:'+(parseInt(c.slice(3,5),16)<135?'white':'#171713')+'">'+c+'</span>').join('')}</div></section>`:''}
+      <div class="bar"><a href="#work">← Work</a><a href="#home">Home ↑</a></div>
+    </main>`+footer;
   }else home();
   window.scrollTo(0,hash==='#work'?document.querySelector('#work').offsetTop:0);
 }
 history.scrollRestoration='manual';
 window.onhashchange=render;
 render();
-</script>
-</body></html>
+if(location.search==='?preview=1' && window.opener){
+ window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===window.opener&&Array.isArray(e.data))applyData(e.data)});
+ window.opener.postMessage('ready',location.origin)
+}
+</script></body></html>

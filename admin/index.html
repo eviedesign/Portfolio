@@ -1,0 +1,44 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>프로젝트 관리 · Evie Design</title>
+<style>
+*{box-sizing:border-box}body{background:#fffefa;color:#201e1a;max-width:1090px;margin:auto;padding:0 5vw 90px;font:15px/1.55 Arial,sans-serif}
+header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:14px}header{padding:23px 0;border-bottom:1px solid}b{font-size:23px;letter-spacing:-1px}
+h1{font-size:clamp(32px,5vw,62px);letter-spacing:-.07em;margin:42px 0 22px}a{color:inherit}small{font:12px monospace}
+button,input,textarea,select{font:inherit;color:inherit;border:1px solid #d5d3cc;background:white;border-radius:8px;padding:12px;width:100%}button{cursor:pointer;width:auto;border-radius:30px;padding:10px 19px;white-space:nowrap}button:disabled{opacity:.5}.primary{background:#ff572e;border:0;font-weight:bold}label{display:block;margin:16px 0;font-weight:bold}input,textarea,select{margin-top:6px;font-weight:400}textarea{resize:vertical}#login{max-width:420px;margin:10vh auto}p{color:#675f59;font-size:14px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6vw}img{display:block;width:100%;max-height:300px;object-fit:contain;background:#f0efe9;margin-top:7px}img:not([src]){height:68px}footer{position:sticky;bottom:0;background:#fffefa;padding:16px 0;border-top:1px solid;margin-top:25px}#msg{font-weight:bold;color:#a33112}input[type=file]{font-size:13px}#images button{padding:4px 12px;font-size:13px}.line label{flex:1;min-width:0}select{background:#f2f1eb} @media(max-width:700px){.grid{display:block}footer{font-size:13px}button{padding:9px 14px}}
+</style>
+<header><b>Evie Design</b><a href="/" target="_blank">사이트 보기 ↗</a></header>
+
+<form id="edit"><div class="line"><h1>프로젝트 편집</h1><button type="button" id="logout">초기화</button></div>
+<p>미리보기 모드 · 현재 편집 내용은 공개 사이트에 저장되지 않아요. 새로고침하면 초기화됩니다.</p><select id="slot" aria-label="프로젝트 선택"></select>
+<div class="grid"><div id="fields"></div><div><p>JPG · PNG · WebP / 파일당 최대 4 MB</p><div id="images"></div></div></div>
+<footer><span id="msg" role="status"></span><button class="primary" id="save">상세 미리보기 ↗</button></footer></form>
+<script>
+const $=s=>document.getElementById(s),names={title:'프로젝트명',category:'분야 / 영문명',year:'연도',heading:'설명 제목',description:'상세 설명',palette:'색상표 (#RRGGBB, 공백으로 구분)'},pics={image:'목록 썸네일',detail:'상세 대표 이미지',extra:'설명 아래 추가 이미지'};
+let token='',data,i=0,dirty=false,files={},busy=false;
+for(const [k,n] of Object.entries(names))$('fields').insertAdjacentHTML('beforeend','<label>'+n+(k==='description'?'<textarea rows="10" maxlength="10000" id="description"></textarea>':'<input maxlength="100" id="'+k+'">')+'</label>');
+for(const [k,n] of Object.entries(pics)){
+ $('images').insertAdjacentHTML('beforeend','<label>'+n+'<img alt="" id="pic'+k+'"><input type="file" id="'+k+'" accept="image/png,image/jpeg,image/webp"></label><button type="button" id="clear'+k+'">비우기</button>');
+ $(k).onchange=()=>{let f=$(k).files[0];if(!f)return;if(f.size>4000000||!['image/png','image/jpeg','image/webp'].includes(f.type)){alert('4 MB 이하 JPG, PNG, WebP 파일을 선택하세요.');$(k).value='';return}files[k]=f;$('pic'+k).src=URL.createObjectURL(f);mark()};
+ $('clear'+k).onclick=()=>{files[k]=null;$(k).value='';$('pic'+k).removeAttribute('src');mark()};
+}
+function mark(){dirty=true;$('msg').textContent='미리보기 전용'}
+$('fields').oninput=mark;
+function show(){
+ files={};dirty=false;$('msg').textContent='';$('slot').replaceChildren(...data.projects.map((p,j)=>new Option('0'+(j+1)+'　'+(p.title||'Project'),j)));$('slot').value=i;
+ const p=data.projects[i];for(const k in names)$(k).value=p[k]||'';
+ for(const k in pics){$(k).value='';if(p[k])$('pic'+k).src='/'+p[k];else $('pic'+k).removeAttribute('src')}
+}
+$('slot').onchange=()=>{if(dirty&&!confirm('저장하지 않은 내용을 버릴까요?')){$('slot').value=i;return}i=+$('slot').value;show()};
+window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}};
+$('logout').onclick=()=>location.reload();
+
+data={projects:[{"title":"치이카와","category":"Chiikawa","image":"chiikawa.jpg","heading":"Scene","description":"나란히 놓인 레몬과 하늘색 스티커 사이로 치이카와가 고개를 들어요. 뒤쪽 작업대에서도 같은 손동작이 이어집니다.","palette":"#F8DA71 #A6E9EC #F5B9C3 #AAADC7 #412B2C"},{},{}]};show();
+$('edit').onsubmit=e=>{
+ e.preventDefault();
+ const p={...data.projects[i]};for(const k in names)p[k]=$(k).value.trim();
+ for(const k in pics)if(k in files)p[k]=files[k]?$('pic'+k).src:'';
+ const w=window.open('/?preview=1#project-0'+(i+1),'_blank');
+ if(!w)return alert('팝업을 허용해 주세요.');
+ const send=event=>{if(event.origin===location.origin&&event.source===w&&event.data==='ready'){const list=data.projects.slice();list[i]=p;w.postMessage(list,location.origin);window.removeEventListener('message',send)}};
+ window.addEventListener('message',send);
+};
+</script></html>

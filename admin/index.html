@@ -7,10 +7,14 @@ button,input,textarea,select{font:inherit;color:inherit;border:1px solid #d5d3cc
 </style>
 <header><b>Evie Design</b><a href="/" target="_blank">사이트 보기 ↗</a></header>
 
-<form id="edit"><div class="line"><h1>프로젝트 편집</h1><button type="button" id="logout">초기화</button></div>
-<p>미리보기 모드 · 현재 편집 내용은 공개 사이트에 저장되지 않아요. 새로고침하면 초기화됩니다.</p><select id="slot" aria-label="프로젝트 선택"></select>
+<form id="login"><small>EVIE DESIGN / ADMIN</small><h1>관리자 로그인</h1>
+<label>이메일<input type="email" id="email" autocomplete="username" required></label>
+<label>비밀번호<input id="pw" type="password" autocomplete="current-password" required></label>
+<button class="primary">로그인 →</button><p role="alert" id="error"></p></form>
+<form hidden id="edit"><div class="line"><h1>프로젝트 편집</h1><button type="button" id="logout">로그아웃</button></div>
+<p>저장 및 게시를 누르면 현재 프로젝트와 이미지가 공개됩니다.</p><select id="slot" aria-label="프로젝트 선택"></select>
 <div class="grid"><div id="fields"></div><div><p>JPG · PNG · WebP / 파일당 최대 4 MB</p><div id="images"></div></div></div>
-<footer><span id="msg" role="status"></span><button class="primary" id="save">상세 미리보기 ↗</button></footer></form>
+<footer><span id="msg" role="status"></span><button type="button" id="preview">미리보기</button><button class="primary" id="save">저장 및 게시</button></footer></form>
 <script>
 const $=s=>document.getElementById(s),names={title:'프로젝트명',category:'분야 / 영문명',year:'연도',heading:'설명 제목',description:'상세 설명',palette:'색상표 (#RRGGBB, 공백으로 구분)'},pics={image:'목록 썸네일',detail:'상세 대표 이미지',extra:'설명 아래 추가 이미지'};
 let token='',data,i=0,dirty=false,files={},busy=false;
@@ -20,19 +24,19 @@ for(const [k,n] of Object.entries(pics)){
  $(k).onchange=()=>{let f=$(k).files[0];if(!f)return;if(f.size>4000000||!['image/png','image/jpeg','image/webp'].includes(f.type)){alert('4 MB 이하 JPG, PNG, WebP 파일을 선택하세요.');$(k).value='';return}files[k]=f;$('pic'+k).src=URL.createObjectURL(f);mark()};
  $('clear'+k).onclick=()=>{files[k]=null;$(k).value='';$('pic'+k).removeAttribute('src');mark()};
 }
-function mark(){dirty=true;$('msg').textContent='미리보기 전용'}
+function mark(){dirty=true;$('msg').textContent='저장 전'}
 $('fields').oninput=mark;
 function show(){
  files={};dirty=false;$('msg').textContent='';$('slot').replaceChildren(...data.projects.map((p,j)=>new Option('0'+(j+1)+'　'+(p.title||'Project'),j)));$('slot').value=i;
  const p=data.projects[i];for(const k in names)$(k).value=p[k]||'';
- for(const k in pics){$(k).value='';if(p[k])$('pic'+k).src='/'+p[k];else $('pic'+k).removeAttribute('src')}
+ for(const k in pics){$(k).value='';if(p[k])$('pic'+k).src=new URL(p[k],location.origin).href;else $('pic'+k).removeAttribute('src')}
 }
 $('slot').onchange=()=>{if(dirty&&!confirm('저장하지 않은 내용을 버릴까요?')){$('slot').value=i;return}i=+$('slot').value;show()};
 window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}};
 $('logout').onclick=()=>location.reload();
 
-data={projects:[{"title":"치이카와","category":"Chiikawa","image":"chiikawa.jpg","heading":"Scene","description":"나란히 놓인 레몬과 하늘색 스티커 사이로 치이카와가 고개를 들어요. 뒤쪽 작업대에서도 같은 손동작이 이어집니다.","palette":"#F8DA71 #A6E9EC #F5B9C3 #AAADC7 #412B2C"},{},{}]};show();
-$('edit').onsubmit=e=>{
+
+$('preview').onclick=e=>{
  e.preventDefault();
  const p={...data.projects[i]};for(const k in names)p[k]=$(k).value.trim();
  for(const k in pics)if(k in files)p[k]=files[k]?$('pic'+k).src:'';
@@ -40,5 +44,46 @@ $('edit').onsubmit=e=>{
  if(!w)return alert('팝업을 허용해 주세요.');
  const send=event=>{if(event.origin===location.origin&&event.source===w&&event.data==='ready'){const list=data.projects.slice();list[i]=p;w.postMessage(list,location.origin);window.removeEventListener('message',send)}};
  window.addEventListener('message',send);
+};
+const base='https://otjbzkhfsvfbhwtxriiz.supabase.co',apikey='sb_publishable_gP9uH7vI19HexPadIYh9qA_Du4o8Kub';
+let refresh,expires;
+async function request(path,options={}){
+ const res=await fetch(base+path,{...options,headers:{apikey,...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json',...options.headers}});
+ if(!res.ok)throw Error(res.status===401?'로그인을 확인하세요.':'요청 실패 · 권한 또는 연결 상태를 확인하세요.');
+ return res.json()
+}
+async function auth(type,values){
+ const s=await request('/auth/v1/token?grant_type='+type,{method:'POST',body:JSON.stringify(values)});
+ token=s.access_token;refresh=s.refresh_token;expires=Date.now()+s.expires_in*1000;
+}
+const route='/rest/v1/portfolio_content?id=eq.1';
+$('login').onsubmit=async e=>{
+ e.preventDefault();if(!base.startsWith('https://'))return $('error').textContent='연결 준비 중입니다.';token='';$('error').textContent='로그인 중…';
+ try{
+ await auth('password',{email:$('email').value.trim(),password:$('pw').value});
+ $('pw').value='';
+ if(!await request('/rest/v1/rpc/portfolio_editor',{method:'POST',body:'{}'}))throw Error('관리자 계정만 접근할 수 있습니다.');
+ [data]=await request(route);show();$('login').hidden=true;$('edit').hidden=false;
+ }catch(ex){token='';$('error').textContent=ex.message}
+};
+$('edit').onsubmit=async e=>{
+ e.preventDefault();if(busy)return;
+ const p={...data.projects[i]};for(const k in names)p[k]=$(k).value.trim();
+ if(p.palette&&!/^(#[a-f0-9]{6})( +#[a-f0-9]{6}){0,7}$/i.test(p.palette))return alert('색상을 #FFDD77 형식으로 최대 8개 입력하세요.');
+ busy=true;for(const el of $('edit').elements)el.disabled=true;
+ try{
+ $('msg').textContent='게시 중…';
+ if(Date.now()+90000>expires)await auth('refresh_token',{refresh_token:refresh});
+ for(const k in files){
+ const file=files[k];p[k]='';if(!file)continue;
+ const path='portfolio-images/'+crypto.randomUUID()+'.'+file.type.split('/')[1];
+ await request('/storage/v1/object/'+path,{method:'POST',headers:{'Content-Type':file.type},body:file});
+ p[k]=base+'/storage/v1/object/public/'+path;
+ }
+ const projects=data.projects.slice();projects[i]=p;
+ const [row]=await request(route+'&revision=eq.'+data.revision,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({projects,revision:data.revision+1})});
+ if(!row)throw Error('변경 충돌 · 내용을 복사해 두고 새로고침하세요.');
+ data=row;show();$('msg').replaceChildren('게시 완료 ',Object.assign(document.createElement('a'),{href:'/#project-0'+(i+1),target:'_blank',textContent:'상세 보기 ↗'}))
+ }catch(ex){$('msg').textContent=ex.message}finally{busy=false;for(const el of $('edit').elements)el.disabled=false}
 };
 </script></html>

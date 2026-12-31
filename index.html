@@ -145,5 +145,14 @@ render();
 if(location.search==='?preview=1' && window.opener){
  window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===window.opener&&Array.isArray(e.data))applyData(e.data)});
  window.opener.postMessage('ready',location.origin)
+}else if('https://otjbzkhfsvfbhwtxriiz.supabase.co'.startsWith('https://')){
+ fetch('https://otjbzkhfsvfbhwtxriiz.supabase.co/rest/v1/portfolio_content?id=eq.1&select=projects',{headers:{apikey:'sb_publishable_gP9uH7vI19HexPadIYh9qA_Du4o8Kub'},cache:'no-store'})
+ .then(r=>r.json()).then(([row])=>{
+ if(row?.projects?.length!==3)return;
+ for(const p of row.projects)for(const key of ['image','detail','extra']){
+ if(p[key]&&p[key]!=='chiikawa.jpg'&&!p[key].startsWith('https://otjbzkhfsvfbhwtxriiz.supabase.co/storage/v1/object/public/portfolio-images/'))delete p[key];
+ }
+ applyData(row.projects)
+ }).catch(()=>console.warn('기본 포트폴리오 표시 중'));
 }
 </script></body></html>
